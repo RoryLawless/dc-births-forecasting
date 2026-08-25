@@ -1,0 +1,75 @@
+"Notes","State of Residence","State of Residence Code","Year","Year Code","Month","Month Code",Births
+,"District of Columbia","11","2023 (Final)","2023","January","1",668
+,"District of Columbia","11","2023 (Final)","2023","February","2",611
+,"District of Columbia","11","2023 (Final)","2023","March","3",693
+,"District of Columbia","11","2023 (Final)","2023","April","4",610
+,"District of Columbia","11","2023 (Final)","2023","May","5",687
+,"District of Columbia","11","2023 (Final)","2023","June","6",638
+,"District of Columbia","11","2023 (Final)","2023","July","7",700
+,"District of Columbia","11","2023 (Final)","2023","August","8",677
+,"District of Columbia","11","2023 (Final)","2023","September","9",644
+,"District of Columbia","11","2023 (Final)","2023","October","10",688
+,"District of Columbia","11","2023 (Final)","2023","November","11",634
+,"District of Columbia","11","2023 (Final)","2023","December","12",646
+"Total","District of Columbia","11","2023 (Final)","2023",,,7896
+,"District of Columbia","11","2024 (Final)","2024","January","1",618
+,"District of Columbia","11","2024 (Final)","2024","February","2",602
+,"District of Columbia","11","2024 (Final)","2024","March","3",647
+,"District of Columbia","11","2024 (Final)","2024","April","4",609
+,"District of Columbia","11","2024 (Final)","2024","May","5",657
+,"District of Columbia","11","2024 (Final)","2024","June","6",628
+,"District of Columbia","11","2024 (Final)","2024","July","7",636
+,"District of Columbia","11","2024 (Final)","2024","August","8",704
+,"District of Columbia","11","2024 (Final)","2024","September","9",630
+,"District of Columbia","11","2024 (Final)","2024","October","10",623
+,"District of Columbia","11","2024 (Final)","2024","November","11",673
+,"District of Columbia","11","2024 (Final)","2024","December","12",589
+"Total","District of Columbia","11","2024 (Final)","2024",,,7616
+,"District of Columbia","11","2025 (Provisional)","2025","January","1",645
+,"District of Columbia","11","2025 (Provisional)","2025","February","2",599
+,"District of Columbia","11","2025 (Provisional)","2025","March","3",601
+,"District of Columbia","11","2025 (Provisional)","2025","April","4",542
+,"District of Columbia","11","2025 (Provisional)","2025","May","5",552
+,"District of Columbia","11","2025 (Provisional)","2025","June","6",587
+,"District of Columbia","11","2025 (Provisional)","2025","July","7",679
+,"District of Columbia","11","2025 (Provisional)","2025","August","8",641
+,"District of Columbia","11","2025 (Provisional)","2025","September","9",654
+,"District of Columbia","11","2025 (Provisional)","2025","October","10",599
+,"District of Columbia","11","2025 (Provisional)","2025","November","11",553
+,"District of Columbia","11","2025 (Provisional)","2025","December","12",652
+"Total","District of Columbia","11","2025 (Provisional)","2025",,,7304
+,"District of Columbia","11","2026 (Provisional)","2026","January","1",618
+,"District of Columbia","11","2026 (Provisional)","2026","February","2",557
+,"District of Columbia","11","2026 (Provisional)","2026","March","3",578
+,"District of Columbia","11","2026 (Provisional)","2026","April","4",530
+,"District of Columbia","11","2026 (Provisional)","2026","May","5",614
+,"District of Columbia","11","2026 (Provisional)","2026","June","6",580
+"Total","District of Columbia","11","2026 (Provisional)","2026",,,3477
+"Total","District of Columbia","11",,,,,26293
+"Total",,,,,,,26293
+"---"
+"Dataset: Provisional Natality, 2023 through Last Month"
+"Query Parameters:"
+"State of Residence: District of Columbia (11)"
+"Group By: State of Residence; Year; Month"
+"Show Totals: True"
+"Show Zero Values: False"
+"Show Suppressed: False"
+"Calculate Rates Per: 1,000"
+"---"
+"Help: See http://wonder.cdc.gov/wonder/help/natality-provisional.html for more information."
+"---"
+"Query Date: Aug 22, 2026 3:35:20 AM"
+"---"
+"Suggested Citation: Centers for Disease Control and Prevention, National Center for Health Statistics. National Vital Statistics"
+"System, Provisional Natality on CDC WONDER Online Database. Data are from the Natality Records 2023 through Last Month, as"
+"compiled from data provided by the 57 vital statistics jurisdictions through the Vital Statistics Cooperative Program. Accessed"
+"at http://wonder.cdc.gov/natality-expanded-provisional.html on Aug 22, 2026 3:35:20 AM"
+"---"
+Messages:
+"1. Rows with zero Births are hidden. Use Quick Options above to show zero rows."
+"---"
+Caveats:
+"1. Each birth record represents one liveborn infant."
+"2. 2025 data are provisional and subject to change. 2023-2024 data are final."
+"3. Births occurring through 2026 through June 30, 2026 as of July 27, 2026."

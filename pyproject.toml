@@ -1,0 +1,29 @@
+[project]
+name = "dc_births_forecasting"
+version = "0.0.1"
+description = "A short description of the project."
+authors = [
+  { name = "Rory Lawless" },
+]
+
+readme = "README.md"
+requires-python = ">=3.14.7,<3.15"
+classifiers = [
+  "Programming Language :: Python :: 3",
+]
+
+[build-system]
+requires = ["flit_core >=3.2,<4"]
+build-backend = "flit_core.buildapi"
+
+[tool.ruff]
+line-length = 99
+src = ["dc_births_forecasting"]
+include = ["pyproject.toml", "dc_births_forecasting/**/*.py"]
+
+[tool.ruff.lint]
+extend-select = ["I"]  # Add import sorting
+
+[tool.ruff.lint.isort]
+known-first-party = ["dc_births_forecasting"]
+force-sort-within-sections = true

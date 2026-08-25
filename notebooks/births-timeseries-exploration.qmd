@@ -1,0 +1,161 @@
+---
+jupyter: python3
+---
+
+```{python}
+from darts import TimeSeries
+# from darts.utils.statistics import (
+from darts.metrics import mape
+from darts.models import ExponentialSmoothing, Prophet
+import polars as pl
+
+annual_path = "data/raw/annual-births/*.csv"
+monthly_path = "data/raw/monthly-births/*.csv"
+```
+# Load and wrangle data
+## Annual
+```{python}
+annual_births = (
+    pl
+    .scan_csv(annual_path, missing_columns="insert")
+    .filter(pl.col("Notes").is_null())
+    .select(pl.col("Year Code").cast(pl.String).alias("year"), pl.col("Births").alias("births"))
+    .with_columns(pl.col("year").str.to_date("%Y").alias("year_date"))
+    .unique()
+).collect()
+
+annual_births = annual_births.sort("year_date")
+
+annual_births.write_csv("data/processed/dc-annual-births-1995-2025.csv")
+```
+
+## Monthly
+```{python}
+monthly_births = (
+    pl
+    .scan_csv(monthly_path, missing_columns="insert")
+    .filter(pl.col("Notes").is_null())
+    .select(
+        pl.col("Year Code").cast(pl.String).alias("year"),
+        pl.col("Month Code").cast(pl.String).str.pad_start(2, "0").alias("month"),
+        pl.col("Births").alias("births"),
+    )
+    .with_columns(
+        pl
+        .concat_str([pl.col("year"), pl.col("month")], separator="-")
+        .str.to_date("%Y-%m")
+        .alias("month_year")
+    )
+    .unique()
+).collect()
+
+monthly_births = monthly_births.sort("month_year")
+
+monthly_births.write_csv("data/processed/dc-monthly-births-2003-2025.csv")
+```
+
+# Forecast with annual data
+
+```{python}
+
+annual_series = TimeSeries.from_dataframe(annual_births, time_col="year_date", value_cols="births")
+
+annual_series.plot()
+```
+
+```{python}
+a_train, a_val = annual_series.split_after(0.9)
+```
+
+```{python}
+model = ExponentialSmoothing(seasonal=None, damped=True)
+
+model.fit(a_train)
+```
+
+```{python}
+annual_forecast = model.predict(3)
+
+annual_forecast
+```
+
+```{python}
+error_mape = mape(a_val, annual_forecast)
+print(f"Mean Absolute Percentage Error (MAPE): {error_mape:.2f}%")
+```
+
+```{python}
+a_hf = model.historical_forecasts(a_train, start=0.5, forecast_horizon=1, stride=1)
+```
+
+```{python}
+annual_series.plot(label="actual")
+a_hf.plot(label="historical forecast")
+annual_forecast.plot(label="predictions")
+```
+
+# Forecast with monthly data
+
+```{python}
+month_series = TimeSeries.from_dataframe(
+    monthly_births, time_col="month_year", value_cols="births", freq="MS"
+)
+
+month_series.plot()
+```
+
+
+```{python}
+train, val = month_series.split_after(0.9361702127659575)
+```
+
+```{python}
+model = Prophet(
+    add_seasonalities={
+        "name": "monthly",
+        "seasonal_periods": 12,
+        "fourier_order": 3,
+        "mode": "multiplicative",
+    }
+)
+```
+
+```{python}
+model.fit(train)
+```
+
+```{python}
+forecast = model.predict(n=24)
+```
+
+```{python}
+historical = model.historical_forecasts(
+    train, start=0.8, forecast_horizon=12, stride=1, retrain=True
+)
+```
+
+```{python}
+error_mape = mape(val, forecast)
+print(f"Mean Absolute Percentage Error (MAPE): {error_mape:.2f}%")
+```
+
+```{python}
+month_series.plot(label="Actual Births")
+forecast.plot(label="Forecasted Births")
+historical.plot(label="Historical forecast")
+
+```
+## Aggregate to annual count
+```{python}
+agg = forecast.to_dataframe(time_as_index=False)
+
+agg = pl.from_dataframe(agg)
+
+agg = agg.with_columns(year = pl.col("month_year").dt.year())
+
+agg = agg.group_by("year").agg(total = pl.col("births").sum())
+
+```
+```{python}
+agg_month = monthly_births.group_by("year").agg(total = pl.col("births").sum())
+```

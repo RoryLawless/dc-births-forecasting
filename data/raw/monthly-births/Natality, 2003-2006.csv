@@ -1,0 +1,77 @@
+"Notes","State","State Code","Year","Year Code","Month","Month Code",Births
+,"District of Columbia","11","2003","2003","January","1",629
+,"District of Columbia","11","2003","2003","February","2",573
+,"District of Columbia","11","2003","2003","March","3",609
+,"District of Columbia","11","2003","2003","April","4",590
+,"District of Columbia","11","2003","2003","May","5",622
+,"District of Columbia","11","2003","2003","June","6",682
+,"District of Columbia","11","2003","2003","July","7",668
+,"District of Columbia","11","2003","2003","August","8",672
+,"District of Columbia","11","2003","2003","September","9",665
+,"District of Columbia","11","2003","2003","October","10",650
+,"District of Columbia","11","2003","2003","November","11",611
+,"District of Columbia","11","2003","2003","December","12",648
+"Total","District of Columbia","11","2003","2003",,,7619
+,"District of Columbia","11","2004","2004","January","1",639
+,"District of Columbia","11","2004","2004","February","2",613
+,"District of Columbia","11","2004","2004","March","3",684
+,"District of Columbia","11","2004","2004","April","4",602
+,"District of Columbia","11","2004","2004","May","5",648
+,"District of Columbia","11","2004","2004","June","6",682
+,"District of Columbia","11","2004","2004","July","7",694
+,"District of Columbia","11","2004","2004","August","8",639
+,"District of Columbia","11","2004","2004","September","9",665
+,"District of Columbia","11","2004","2004","October","10",680
+,"District of Columbia","11","2004","2004","November","11",687
+,"District of Columbia","11","2004","2004","December","12",700
+"Total","District of Columbia","11","2004","2004",,,7933
+,"District of Columbia","11","2005","2005","January","1",686
+,"District of Columbia","11","2005","2005","February","2",624
+,"District of Columbia","11","2005","2005","March","3",657
+,"District of Columbia","11","2005","2005","April","4",614
+,"District of Columbia","11","2005","2005","May","5",626
+,"District of Columbia","11","2005","2005","June","6",642
+,"District of Columbia","11","2005","2005","July","7",689
+,"District of Columbia","11","2005","2005","August","8",726
+,"District of Columbia","11","2005","2005","September","9",711
+,"District of Columbia","11","2005","2005","October","10",651
+,"District of Columbia","11","2005","2005","November","11",649
+,"District of Columbia","11","2005","2005","December","12",696
+"Total","District of Columbia","11","2005","2005",,,7971
+,"District of Columbia","11","2006","2006","January","1",701
+,"District of Columbia","11","2006","2006","February","2",641
+,"District of Columbia","11","2006","2006","March","3",713
+,"District of Columbia","11","2006","2006","April","4",660
+,"District of Columbia","11","2006","2006","May","5",681
+,"District of Columbia","11","2006","2006","June","6",679
+,"District of Columbia","11","2006","2006","July","7",684
+,"District of Columbia","11","2006","2006","August","8",784
+,"District of Columbia","11","2006","2006","September","9",765
+,"District of Columbia","11","2006","2006","October","10",781
+,"District of Columbia","11","2006","2006","November","11",705
+,"District of Columbia","11","2006","2006","December","12",729
+"Total","District of Columbia","11","2006","2006",,,8523
+"Total","District of Columbia","11",,,,,32046
+"Total",,,,,,,32046
+"---"
+"Dataset: Natality, 2003-2006"
+"Query Parameters:"
+"States: District of Columbia (11)"
+"Group By: State; Year; Month"
+"Show Totals: True"
+"Show Zero Values: False"
+"Show Suppressed: False"
+"Calculate Rates Per: 1,000"
+"Population Option: No populations shown because rates were not selected."
+"---"
+"Help: See http://wonder.cdc.gov/wonder/help/natality.html for more information."
+"---"
+"Query Date: Aug 22, 2026 3:34:01 AM"
+"---"
+"Suggested Citation: Centers for Disease Control and Prevention, National Center for Health Statistics. National Vital Statistics"
+"System, Natality on CDC WONDER Online Database. Data are from the Natality Records 2003-2006, as compiled from data provided by"
+"the 57 vital statistics jurisdictions through the Vital Statistics Cooperative Program. Accessed at"
+"http://wonder.cdc.gov/natality-v2006.html on Aug 22, 2026 3:34:01 AM"
+"---"
+Caveats:
+"1. Each birth record represents one liveborn infant."
