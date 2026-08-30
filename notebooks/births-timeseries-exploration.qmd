@@ -13,6 +13,8 @@ import pandas as pd
 
 annual_path = "data/raw/annual-births/*.csv"
 monthly_path = "data/raw/monthly-births/*.csv"
+
+val_start = pd.Timestamp("2022-12-01")
 ```
 
 # Load and wrangle data
@@ -79,7 +81,7 @@ annual_series.plot()
 
 ```{python}
 #| label: annual-split
-a_train, a_val = annual_series.split_after(0.9)
+a_train, a_val = annual_series.split_after(val_start)
 ```
 
 
@@ -93,7 +95,7 @@ annual_baseline_mape = mape(a_val, annual_baseline)
 annual_baseline
 ```
 
-### H-W model
+### Damped Holt model
 ```{python}
 #| label: annual-model
 a_model = ExponentialSmoothing(seasonal=None, damped=True)
@@ -107,15 +109,13 @@ annual_forecast
 ```{python}
 #| label: annual-mape
 print(f"Baseline: Mean Absolute Percentage Error (MAPE): {annual_baseline_mape:.2f}%")
-print(f"Holt-Winter: Mean Absolute Percentage Error (MAPE): {annual_model_mape:.2f}%")
+print(f"Damped Holt: Mean Absolute Percentage Error (MAPE): {annual_model_mape:.2f}%")
 ```
 
 ```{python}
 #| label: annual-historical-forecast
-a_hf = a_model.historical_forecasts(annual_series, start=0.9, forecast_horizon=1, stride=1)
-a_hf_baseline = a_baseline.historical_forecasts(
-    annual_series, start=0.9, forecast_horizon=1, stride=1
-)
+a_hf = a_model.historical_forecasts(annual_series, forecast_horizon=1, stride=1)
+a_hf_baseline = a_baseline.historical_forecasts(annual_series, forecast_horizon=1, stride=1)
 ```
 
 ```{python}
@@ -130,8 +130,8 @@ a_model.backtest(annual_series, historical_forecasts=a_hf, last_points_only=True
 #| label: annual-comp-plot
 
 annual_series.plot(label="Actual")
-a_hf.plot(label="HW historical forecast")
-annual_forecast.plot(label="HW val predictions")
+a_hf.plot(label="Damped Holt historical forecast")
+annual_forecast.plot(label="Damped Holt val predictions")
 a_hf_baseline.plot(label="Baseline historical forecast")
 annual_baseline.plot(label="Baseline val predictions")
 ```
@@ -147,32 +147,36 @@ month_series.plot()
 ```
 
 ```{python}
-m_train, m_val = month_series.split_after(pd.to_datetime("2024-12-01"))
+m_train, m_val = month_series.split_after(val_start)
 ```
 
 ```{python}
 m_baseline = NaiveSeasonal(K=12)
 m_baseline.fit(m_train)
-month_baseline = m_baseline.predict(n=24)
+month_baseline = m_baseline.predict(n=30)
 baseline_mape = mape(m_val, month_baseline)
 ```
 
-
 ```{python}
-m_model = Prophet(
-    add_seasonalities={"name": "monthly", "seasonal_periods": 12, "fourier_order": 3}
-)
+m_model = Prophet()
 m_model.fit(m_train)
-month_forecast = m_model.predict(n=24)
-
+month_forecast = m_model.predict(n=30)
 ```
 
 
 
 ```{python}
-month_historical = m_model.historical_forecasts(
-    m_train, start=0.5, forecast_horizon=12, stride=1, retrain=True
-)
+
+m_hf_baseline = m_baseline.historical_forecasts(month_series, forecast_horizon=12)
+m_hf = m_model.historical_forecasts(month_series, forecast_horizon=12)
+```
+
+```{python}
+m_baseline.backtest(month_series, historical_forecasts=m_hf_baseline, last_points_only=True)
+```
+
+```{python}
+m_model.backtest(month_series, historical_forecasts=m_hf, last_points_only=True)
 ```
 
 ```{python}
