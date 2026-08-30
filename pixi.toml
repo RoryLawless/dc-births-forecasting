@@ -7,11 +7,13 @@ platforms = ["osx-arm64"]
 
 [dependencies]
 python = ">=3.14.7,<3.15"
-ruff = ">=0.16.4,<0.17"
+ruff = ">=0.16.5,<0.17"
 pip = ">=26.2.1,<27"
 u8darts-all = ">=0.46.1,<0.47"
 duckdb = ">=1.5.5,<2"
-polars = ">=1.44.0,<2"
+polars = ">=1.44.1,<2"
+jupyter = ">=1.1.1,<2"
+quarto = ">=1.9.38,<2"
 
 [pypi-dependencies]
 python-dotenv = ">=1.2.3, <2"

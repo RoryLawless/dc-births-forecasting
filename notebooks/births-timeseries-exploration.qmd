@@ -3,18 +3,24 @@ jupyter: python3
 ---
 
 ```{python}
+#| label: setup
+
 from darts import TimeSeries
-# from darts.utils.statistics import (
 from darts.metrics import mape
-from darts.models import ExponentialSmoothing, Prophet
+from darts.models import ExponentialSmoothing, Prophet, NaiveDrift, NaiveSeasonal
 import polars as pl
+import pandas as pd
 
 annual_path = "data/raw/annual-births/*.csv"
 monthly_path = "data/raw/monthly-births/*.csv"
 ```
+
 # Load and wrangle data
+
 ## Annual
+
 ```{python}
+#| label: load-annual
 annual_births = (
     pl
     .scan_csv(annual_path, missing_columns="insert")
@@ -26,11 +32,15 @@ annual_births = (
 
 annual_births = annual_births.sort("year_date")
 
+annual_series = TimeSeries.from_dataframe(annual_births, time_col="year_date", value_cols="births")
+
 annual_births.write_csv("data/processed/dc-annual-births-1995-2025.csv")
 ```
 
 ## Monthly
+
 ```{python}
+#| label: load-monthly
 monthly_births = (
     pl
     .scan_csv(monthly_path, missing_columns="insert")
@@ -51,50 +61,82 @@ monthly_births = (
 
 monthly_births = monthly_births.sort("month_year")
 
+month_series = TimeSeries.from_dataframe(
+    monthly_births, time_col="month_year", value_cols="births", freq="MS"
+)
+
 monthly_births.write_csv("data/processed/dc-monthly-births-2003-2025.csv")
 ```
 
-# Forecast with annual data
+# Forecasts
+## Forecast with annual data
 
 ```{python}
-
-annual_series = TimeSeries.from_dataframe(annual_births, time_col="year_date", value_cols="births")
+#| label: annual-plot
 
 annual_series.plot()
 ```
 
 ```{python}
+#| label: annual-split
 a_train, a_val = annual_series.split_after(0.9)
 ```
 
-```{python}
-model = ExponentialSmoothing(seasonal=None, damped=True)
 
-model.fit(a_train)
+### Baseline model
+```{python}
+#| label: annual-baseline
+a_baseline = NaiveDrift()
+a_baseline.fit(a_train)
+annual_baseline = a_baseline.predict(3)
+annual_baseline_mape = mape(a_val, annual_baseline)
+annual_baseline
 ```
 
+### H-W model
 ```{python}
-annual_forecast = model.predict(3)
-
+#| label: annual-model
+a_model = ExponentialSmoothing(seasonal=None, damped=True)
+a_model.fit(a_train)
+annual_forecast = a_model.predict(3)
+annual_model_mape = mape(a_val, annual_forecast)
 annual_forecast
 ```
 
+### Model comparison
 ```{python}
-error_mape = mape(a_val, annual_forecast)
-print(f"Mean Absolute Percentage Error (MAPE): {error_mape:.2f}%")
+#| label: annual-mape
+print(f"Baseline: Mean Absolute Percentage Error (MAPE): {annual_baseline_mape:.2f}%")
+print(f"Holt-Winter: Mean Absolute Percentage Error (MAPE): {annual_model_mape:.2f}%")
 ```
 
 ```{python}
-a_hf = model.historical_forecasts(a_train, start=0.5, forecast_horizon=1, stride=1)
+#| label: annual-historical-forecast
+a_hf = a_model.historical_forecasts(annual_series, start=0.9, forecast_horizon=1, stride=1)
+a_hf_baseline = a_baseline.historical_forecasts(
+    annual_series, start=0.9, forecast_horizon=1, stride=1
+)
 ```
 
 ```{python}
-annual_series.plot(label="actual")
-a_hf.plot(label="historical forecast")
-annual_forecast.plot(label="predictions")
+a_baseline.backtest(annual_series, historical_forecasts=a_hf_baseline, last_points_only=True)
 ```
 
-# Forecast with monthly data
+```{python}
+a_model.backtest(annual_series, historical_forecasts=a_hf, last_points_only=True)
+```
+
+```{python}
+#| label: annual-comp-plot
+
+annual_series.plot(label="Actual")
+a_hf.plot(label="HW historical forecast")
+annual_forecast.plot(label="HW val predictions")
+a_hf_baseline.plot(label="Baseline historical forecast")
+annual_baseline.plot(label="Baseline val predictions")
+```
+
+## Forecast with monthly data
 
 ```{python}
 month_series = TimeSeries.from_dataframe(
@@ -104,58 +146,62 @@ month_series = TimeSeries.from_dataframe(
 month_series.plot()
 ```
 
-
 ```{python}
-train, val = month_series.split_after(0.9361702127659575)
+m_train, m_val = month_series.split_after(pd.to_datetime("2024-12-01"))
 ```
 
 ```{python}
-model = Prophet(
-    add_seasonalities={
-        "name": "monthly",
-        "seasonal_periods": 12,
-        "fourier_order": 3,
-        "mode": "multiplicative",
-    }
+m_baseline = NaiveSeasonal(K=12)
+m_baseline.fit(m_train)
+month_baseline = m_baseline.predict(n=24)
+baseline_mape = mape(m_val, month_baseline)
+```
+
+
+```{python}
+m_model = Prophet(
+    add_seasonalities={"name": "monthly", "seasonal_periods": 12, "fourier_order": 3}
+)
+m_model.fit(m_train)
+month_forecast = m_model.predict(n=24)
+
+```
+
+
+
+```{python}
+month_historical = m_model.historical_forecasts(
+    m_train, start=0.5, forecast_horizon=12, stride=1, retrain=True
 )
 ```
 
 ```{python}
-model.fit(train)
-```
-
-```{python}
-forecast = model.predict(n=24)
-```
-
-```{python}
-historical = model.historical_forecasts(
-    train, start=0.8, forecast_horizon=12, stride=1, retrain=True
-)
-```
-
-```{python}
-error_mape = mape(val, forecast)
-print(f"Mean Absolute Percentage Error (MAPE): {error_mape:.2f}%")
+error_mape = mape(m_val, month_forecast)
+print(f"Baseline: Mean Absolute Percentage Error (MAPE): {baseline_mape:.2f}%")
+print(f"Prophet: Mean Absolute Percentage Error (MAPE): {error_mape:.2f}%")
 ```
 
 ```{python}
 month_series.plot(label="Actual Births")
-forecast.plot(label="Forecasted Births")
-historical.plot(label="Historical forecast")
-
+month_forecast.plot(label="Forecasted Births")
+month_historical.plot(label="Historical forecast")
 ```
-## Aggregate to annual count
+
+### Aggregate to annual count
+
 ```{python}
-agg = forecast.to_dataframe(time_as_index=False)
+agg = month_forecast.to_dataframe(time_as_index=False)
 
 agg = pl.from_dataframe(agg)
 
-agg = agg.with_columns(year = pl.col("month_year").dt.year())
+agg = agg.with_columns(year=pl.col("month_year").dt.year())
 
-agg = agg.group_by("year").agg(total = pl.col("births").sum())
+agg = agg.group_by("year").agg(total=pl.col("births").sum())
 
+agg.sort(pl.col("year"))
 ```
+
 ```{python}
-agg_month = monthly_births.group_by("year").agg(total = pl.col("births").sum())
+agg_month = monthly_births.group_by("year").agg(total=pl.col("births").sum())
+agg_month.sort(pl.col("year"))
 ```
