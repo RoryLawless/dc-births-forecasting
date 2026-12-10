@@ -12,9 +12,18 @@ def _():
     import polars as pl
     from darts import TimeSeries
     from darts.metrics import mape
-    from darts.models import ExponentialSmoothing, NaiveDrift, NaiveSeasonal, Prophet
+    from darts.models import (
+        AutoARIMA,
+        AutoETS,
+        ExponentialSmoothing,
+        NaiveDrift,
+        NaiveSeasonal,
+        Prophet,
+    )
 
     return (
+        AutoARIMA,
+        AutoETS,
         ExponentialSmoothing,
         NaiveDrift,
         NaiveSeasonal,
@@ -338,116 +347,39 @@ def _(mo):
     mo.md(r"""
     ### More models: seasonal ARIMA, ETS and ensembles
 
-    darts' `AutoARIMA` and `AutoETS` need `statsforecast`, which can't be installed here
-    (it requires pandas < 3 and has no build for Python 3.15). Instead, each model's
-    settings are chosen by AICc on the training data using statsmodels, which is what
-    the auto versions do.
+    darts' `AutoARIMA` and `AutoETS` (from `statsforecast`) choose each model's
+    specification by information criterion. Because the search runs inside `fit()`,
+    every backtest refit re-selects the specification using only the data before it,
+    so there is no look-ahead from picking settings on later data.
     """)
 
 
 @app.cell
-def _(m_train, mo, pl):
-    # Choose the SARIMA order and Holt-Winters configuration by AICc on the training
-    # data only. AICc is only comparable within a model family, not across them.
-    # The chosen settings stay fixed in the backtest below, so early backtest points
-    # use settings picked with later data (a small look-ahead).
-    import itertools
-    import warnings
-
-    from statsmodels.tsa.arima.model import ARIMA as SMARIMA
-    from statsmodels.tsa.holtwinters import (
-        ExponentialSmoothing as SMExponentialSmoothing,
-    )
-
-    _y = m_train.to_series()
-    _sarima_fits, _ets_fits = [], []
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")  # statsmodels convergence warnings
-        # d = D = 1: difference once for the trend and once for the 12-month season
-        for _p, _q, _P, _Q in itertools.product(
-            range(3), range(3), range(2), range(2)
-        ):
-            _res = SMARIMA(
-                _y, order=(_p, 1, _q), seasonal_order=(_P, 1, _Q, 12)
-            ).fit()
-            _sarima_fits.append(
-                {"p": _p, "q": _q, "P": _P, "Q": _Q, "aicc": _res.aicc}
-            )
-        for (_trend, _damped), _seasonal in itertools.product(
-            [(None, False), ("add", False), ("add", True)], ["add", "mul"]
-        ):
-            _res = SMExponentialSmoothing(
-                _y,
-                trend=_trend,
-                damped_trend=_damped,
-                seasonal=_seasonal,
-                seasonal_periods=12,
-            ).fit()
-            _ets_fits.append(
-                {
-                    "trend": _trend,
-                    "damped": _damped,
-                    "seasonal": _seasonal,
-                    "aicc": _res.aicc,
-                }
-            )
-
-    sarima_selection = pl.DataFrame(_sarima_fits).sort("aicc")
-    ets_selection = pl.DataFrame(_ets_fits).sort("aicc")
-    mo.hstack([sarima_selection.head(5), ets_selection])
-    return ets_selection, sarima_selection, warnings
-
-
-@app.cell
-def _(
-    ExponentialSmoothing,
-    ets_selection,
-    m_train,
-    m_val,
-    sarima_selection,
-    warnings,
-):
-    from darts.models import ARIMA
-    from darts.utils.utils import ModelMode, SeasonalityMode
-
-    # Build the darts models from the best (lowest AICc) settings above
-    _best = sarima_selection.row(0, named=True)
-    m_sarima = ARIMA(
-        p=_best["p"],
-        d=1,
-        q=_best["q"],
-        seasonal_order=(_best["P"], 1, _best["Q"], 12),
-    )
-
-    _best = ets_selection.row(0, named=True)
-    m_ets = ExponentialSmoothing(
-        trend=ModelMode.ADDITIVE if _best["trend"] == "add" else None,
-        damped=_best["damped"],
-        seasonal=SeasonalityMode.ADDITIVE
-        if _best["seasonal"] == "add"
-        else SeasonalityMode.MULTIPLICATIVE,
-        seasonal_periods=12,
-    )
-
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        m_sarima.fit(m_train)
-        m_ets.fit(m_train)
+def _(AutoARIMA, AutoETS, m_train, m_val, mo):
+    m_sarima = AutoARIMA(season_length=12)
+    m_ets = AutoETS(season_length=12)
+    m_sarima.fit(m_train)
+    m_ets.fit(m_train)
     month_sarima = m_sarima.predict(len(m_val))
     month_ets = m_ets.predict(len(m_val))
+
+    # Specifications chosen on the training data. statsforecast stores the ARIMA
+    # orders as arma = (p, q, P, Q, period, d, D).
+    _p, _q, _P, _Q, _s, _d, _D = m_sarima.model.model_["arma"]
+    mo.md(
+        f"Chosen on training data: **SARIMA({_p},{_d},{_q})({_P},{_D},{_Q}){_s}** "
+        f"and **{m_ets.model.model_['method']}**"
+    )
     return m_ets, m_sarima, month_ets, month_sarima
 
 
 @app.cell
-def _(m_ets, m_sarima, month_series, warnings):
+def _(m_ets, m_sarima, month_series):
     # Same setup as the existing monthly backtests: 12-months-ahead forecasts, refit
-    # at every step on all the data before it. Takes a minute or two.
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        m_hf_sarima = m_sarima.historical_forecasts(
-            month_series, forecast_horizon=12
-        )
-        m_hf_ets = m_ets.historical_forecasts(month_series, forecast_horizon=12)
+    # (and re-selected) at every step on all the data before it. AutoARIMA's search
+    # makes this the slowest cell, about 5 minutes; AutoETS takes under 30 seconds.
+    m_hf_sarima = m_sarima.historical_forecasts(month_series, forecast_horizon=12)
+    m_hf_ets = m_ets.historical_forecasts(month_series, forecast_horizon=12)
     return m_hf_ets, m_hf_sarima
 
 
@@ -470,17 +402,17 @@ def _(
     # Compare every monthly model on (1) the single validation split and (2) the
     # backtest, cut to the dates all models cover so every model is scored on the
     # same months. MAPE throughout; lower is better.
-    _val = {
+    month_val_forecasts = {
         "Seasonal naive": month_baseline,
         "Prophet": month_forecast,
-        "SARIMA": month_sarima,
-        "ETS": month_ets,
+        "AutoARIMA": month_sarima,
+        "AutoETS": month_ets,
     }
     _hf = {
         "Seasonal naive": m_hf_baseline,
         "Prophet": m_hf,
-        "SARIMA": m_hf_sarima,
-        "ETS": m_hf_ets,
+        "AutoARIMA": m_hf_sarima,
+        "AutoETS": m_hf_ets,
     }
     _start = max(_s.start_time() for _s in _hf.values())
     _end = min(_s.end_time() for _s in _hf.values())
@@ -488,17 +420,18 @@ def _(
 
     # Simple averages of model forecasts (no refitting needed). Combining forecasts
     # is one of the most reliable accuracy gains in the forecasting literature (M4).
-    for _members in (["SARIMA", "ETS"], ["SARIMA", "ETS", "Prophet"]):
+    ensembles = (["AutoARIMA", "AutoETS"], ["AutoARIMA", "AutoETS", "Prophet"])
+    for _members in ensembles:
         _name = "Mean of " + " + ".join(_members)
-        for _d in (_val, _hf):
+        for _d in (month_val_forecasts, _hf):
             _d[_name] = sum(
                 (_d[_m] for _m in _members[1:]), _d[_members[0]]
             ) / len(_members)
 
     monthly_comparison = pl.DataFrame(
         {
-            "model": list(_val),
-            "val_mape": [mape(m_val, _s) for _s in _val.values()],
+            "model": list(month_val_forecasts),
+            "val_mape": [mape(m_val, _s) for _s in month_val_forecasts.values()],
             "backtest_mape": [mape(month_series, _s) for _s in _hf.values()],
         }
     ).sort("backtest_mape")
@@ -511,6 +444,7 @@ def _(
             monthly_comparison,
         ]
     )
+    return ensembles, month_val_forecasts
 
 
 @app.cell
@@ -518,9 +452,9 @@ def _(m_val, month_ets, month_forecast, month_sarima, plt):
     # Validation period: actuals against each model's forecast
     m_val.plot(label="Actual")
     month_forecast.plot(label="Prophet")
-    month_sarima.plot(label="SARIMA")
-    month_ets.plot(label="ETS")
-    ((month_sarima + month_ets) / 2).plot(label="Mean of SARIMA + ETS")
+    month_sarima.plot(label="AutoARIMA")
+    month_ets.plot(label="AutoETS")
+    ((month_sarima + month_ets) / 2).plot(label="Mean of AutoARIMA + AutoETS")
     plt.gca()
 
 
@@ -528,32 +462,11 @@ def _(m_val, month_ets, month_forecast, month_sarima, plt):
 def _(mo):
     mo.md(r"""
     ### Aggregate to annual count
+
+    Sum each monthly model's forecasts to calendar-year totals and compare them with
+    the annual damped Holt model. Only complete years count: the latest year is
+    partial (the series ends at the latest provisional month).
     """)
-
-
-@app.cell
-def _(month_forecast, pl):
-    # Roll the monthly validation forecast up to annual totals, keeping only years
-    # where the forecast covers all 12 months. The latest year is partial (the
-    # series ends at the latest provisional month), so its total isn't comparable.
-    agg = (
-        pl.DataFrame(
-            {
-                "month_year": month_forecast.time_index.to_numpy().astype(
-                    "datetime64[D]"
-                ),
-                "births": month_forecast.values().ravel(),
-            }
-        )
-        .with_columns(year=pl.col("month_year").dt.year())
-        .group_by("year")
-        .agg(total=pl.col("births").sum(), n_months=pl.len())
-        .filter(pl.col("n_months") == 12)
-        .drop("n_months")
-        .sort("year")
-    )
-    agg
-    return (agg,)
 
 
 @app.cell
@@ -562,28 +475,166 @@ def _(monthly_births, pl):
     # provisional year is dropped because its partial total looks like a sharp drop.
     agg_month = (
         monthly_births.group_by(pl.col("year").cast(pl.Int32))
-        .agg(total=pl.col("births").sum(), n_months=pl.len())
+        .agg(actual=pl.col("births").sum(), n_months=pl.len())
         .filter(pl.col("n_months") == 12)
         .drop("n_months")
         .sort("year")
     )
-    agg_month
     return (agg_month,)
 
 
-@app.cell(hide_code=True)
-def _(agg, agg_month, pl):
-    # Prophet's annual totals vs actuals for the complete validation years.
-    agg_comparison = (
-        agg.join(agg_month, on="year", suffix="_actual")
-        .rename({"total": "forecast", "total_actual": "actual"})
-        .with_columns(
-            pct_error=(pl.col("forecast") - pl.col("actual"))
-            / pl.col("actual")
-            * 100
+@app.cell
+def _(agg_month, pl):
+    def annual_totals(series, name):
+        """Sum a monthly TimeSeries to calendar-year totals, complete years only."""
+        return (
+            pl.DataFrame(
+                {
+                    "month_year": series.time_index.to_numpy().astype(
+                        "datetime64[D]"
+                    ),
+                    "births": series.values().ravel(),
+                }
+            )
+            .group_by(year=pl.col("month_year").dt.year())
+            .agg(forecast=pl.col("births").sum(), n_months=pl.len())
+            .filter(pl.col("n_months") == 12)
+            .select("year", pl.lit(name).alias("model"), "forecast")
+        )
+
+    def annual_points(series, name):
+        """An annual TimeSeries (points stamped Jan 1) as year/model/forecast rows."""
+        return pl.DataFrame(
+            {
+                "year": series.time_index.year.to_numpy().astype("int32"),
+                "forecast": series.values().ravel(),
+            }
+        ).select("year", pl.lit(name).alias("model"), "forecast")
+
+    def score_annual(rows):
+        """Join forecasts to actual totals, keep only years every model covers,
+        and return (per-year errors, per-model MAPE)."""
+        _n_models = rows["model"].n_unique()
+        _scored = (
+            rows.join(agg_month, on="year")
+            .filter(pl.len().over("year") == _n_models)
+            .with_columns(
+                pct_error=(pl.col("forecast") - pl.col("actual"))
+                / pl.col("actual")
+                * 100
+            )
+            .sort("model", "year")
+        )
+        _summary = (
+            _scored.group_by("model")
+            .agg(
+                mape=pl.col("pct_error").abs().mean(),
+                mean_pct_error=pl.col("pct_error").mean(),
+            )
+            .sort("mape")
+        )
+        return _scored, _summary
+
+    return annual_points, annual_totals, score_annual
+
+
+@app.cell
+def _(
+    annual_forecast,
+    annual_points,
+    annual_totals,
+    mo,
+    month_val_forecasts,
+    pl,
+    score_annual,
+):
+    # Validation years (2023 onward): each monthly model's validation forecast summed
+    # to calendar years, next to the annual damped Holt forecast for the same years.
+    # Only a few years, so treat this as a sanity check; the backtest below is the
+    # more reliable comparison.
+    agg_comparison, _summary = score_annual(
+        pl.concat(
+            [annual_totals(_s, _k) for _k, _s in month_val_forecasts.items()]
+            + [annual_points(annual_forecast, "Damped Holt (annual)")]
         )
     )
-    agg_comparison
+    mo.vstack(
+        [
+            mo.md("**Validation years: % error of the annual total**"),
+            mo.hstack(
+                [
+                    _summary,
+                    agg_comparison.pivot(
+                        on="year", index="model", values="pct_error"
+                    ),
+                ]
+            ),
+        ]
+    )
+    return (agg_comparison,)
+
+
+@app.cell
+def _(
+    a_hf,
+    annual_points,
+    annual_totals,
+    ensembles,
+    m_baseline,
+    m_ets,
+    m_model,
+    m_sarima,
+    mo,
+    month_series,
+    pd,
+    pl,
+    score_annual,
+):
+    # Annual backtest of the monthly models. Each December from 2005 on, refit on all
+    # data so far, forecast the next 12 months and sum them to a calendar-year total.
+    # That matches the damped Holt backtest above: one year ahead, refit every year.
+    _models = {
+        "Seasonal naive": m_baseline,
+        "Prophet": m_model,
+        "AutoARIMA": m_sarima,
+        "AutoETS": m_ets,
+    }
+    _yearly = {
+        _k: _m.historical_forecasts(
+            month_series,
+            start=pd.Timestamp("2006-01-01"),
+            forecast_horizon=12,
+            stride=12,
+            last_points_only=False,
+        )
+        for _k, _m in _models.items()
+    }
+    for _members in ensembles:
+        _yearly["Mean of " + " + ".join(_members)] = [
+            sum(_fs[1:], _fs[0]) / len(_fs)
+            for _fs in zip(*(_yearly[_m] for _m in _members))
+        ]
+
+    annual_backtest, _summary = score_annual(
+        pl.concat(
+            [
+                annual_totals(_s, _k)
+                for _k, _forecasts in _yearly.items()
+                for _s in _forecasts
+            ]
+            + [annual_points(a_hf, "Damped Holt (annual)")]
+        )
+    )
+    mo.vstack(
+        [
+            mo.md(
+                f"**Annual backtest, {annual_backtest['year'].min()}–"
+                f"{annual_backtest['year'].max()}** (one-year-ahead totals)"
+            ),
+            _summary,
+        ]
+    )
+    return (annual_backtest,)
 
 
 @app.cell(hide_code=True)
