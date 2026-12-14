@@ -1,0 +1,15 @@
+kind,period,forecast,lo95,lo80,hi80,hi95,model,training_cutoff,interval_method,generated_on
+month,2026-11,568.9,517.2,527.3,597.6,614.7,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+month,2026-12,589.3,535.7,547.2,620.3,637.0,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+month,2027-01,577.3,522.8,536.3,609.6,623.9,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+month,2027-02,512.7,464.0,475.9,540.9,553.6,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+month,2027-03,565.2,511.5,523.5,595.1,610.5,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+month,2027-04,522.8,471.6,484.7,552.3,563.5,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+month,2027-05,556.1,500.9,513.8,587.1,600.7,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+month,2027-06,565.5,508.2,522.0,595.0,624.8,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+month,2027-07,594.2,535.7,548.7,625.5,649.0,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+month,2027-08,607.1,545.1,561.0,640.3,657.3,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+month,2027-09,567.8,509.8,524.6,598.5,612.4,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+month,2027-10,566.7,506.2,522.2,596.6,611.7,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+total,2026 (actual Jan-Oct + forecast),6998.2,6905.2,6931.6,7040.6,7095.9,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13
+total,Next 12 months (Nov 2026-Oct 2027),6793.5,6379.9,6468.4,6883.4,7077.3,darts Prophet() defaults,2026-10,"quantiles of backtest actual/forecast, forecasts from 2006-01",2026-12-13

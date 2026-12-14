@@ -48,7 +48,12 @@ def _(mo, pd):
     # period after it: Jan 2023 for monthly data, and 2023 for annual data (annual
     # points are stamped Jan 1, so 2022-01-01 is the last one on or before this date).
     val_start = pd.Timestamp("2022-12-01")
-    return annual_path, monthly_path, processed_dir, val_start
+
+    # Every monthly backtest uses this first forecast month, so all models share the
+    # same forecast origins and every fit has at least three years (2003-2005) of
+    # data. Shorter windows break AutoARIMA's search once D=1 is fixed.
+    bt_start = pd.Timestamp("2006-01-01")
+    return annual_path, bt_start, monthly_path, processed_dir, root, val_start
 
 
 @app.cell(hide_code=True)
@@ -300,14 +305,16 @@ def _(Prophet, m_train, m_val):
 
 
 @app.cell
-def _(m_baseline, m_model, month_series):
+def _(bt_start, m_baseline, m_model, month_series):
     # With last_points_only=True (the default) each point is a 12-months-ahead
     # forecast, refit on all data before it. Prophet refits at every step, so this
     # cell is slow; stride=12 or retrain=False would speed it up.
     m_hf_baseline = m_baseline.historical_forecasts(
-        month_series, forecast_horizon=12
+        month_series, start=bt_start, forecast_horizon=12
     )
-    m_hf = m_model.historical_forecasts(month_series, forecast_horizon=12)
+    m_hf = m_model.historical_forecasts(
+        month_series, start=bt_start, forecast_horizon=12
+    )
     return m_hf, m_hf_baseline
 
 
@@ -350,13 +357,14 @@ def _(mo):
     darts' `AutoARIMA` and `AutoETS` (from `statsforecast`) choose each model's
     specification by information criterion. Because the search runs inside `fit()`,
     every backtest refit re-selects the specification using only the data before it,
-    so there is no look-ahead from picking settings on later data.
+    so there is no look-ahead from picking settings on later data. The one fixed
+    choice is AutoARIMA's seasonal differencing, `D=1`; the other orders are searched.
     """)
 
 
 @app.cell
 def _(AutoARIMA, AutoETS, m_train, m_val, mo):
-    m_sarima = AutoARIMA(season_length=12)
+    m_sarima = AutoARIMA(season_length=12, D=1)
     m_ets = AutoETS(season_length=12)
     m_sarima.fit(m_train)
     m_ets.fit(m_train)
@@ -374,12 +382,16 @@ def _(AutoARIMA, AutoETS, m_train, m_val, mo):
 
 
 @app.cell
-def _(m_ets, m_sarima, month_series):
+def _(bt_start, m_ets, m_sarima, month_series):
     # Same setup as the existing monthly backtests: 12-months-ahead forecasts, refit
     # (and re-selected) at every step on all the data before it. AutoARIMA's search
     # makes this the slowest cell, about 5 minutes; AutoETS takes under 30 seconds.
-    m_hf_sarima = m_sarima.historical_forecasts(month_series, forecast_horizon=12)
-    m_hf_ets = m_ets.historical_forecasts(month_series, forecast_horizon=12)
+    m_hf_sarima = m_sarima.historical_forecasts(
+        month_series, start=bt_start, forecast_horizon=12
+    )
+    m_hf_ets = m_ets.historical_forecasts(
+        month_series, start=bt_start, forecast_horizon=12
+    )
     return m_hf_ets, m_hf_sarima
 
 
@@ -400,8 +412,8 @@ def _(
     pl,
 ):
     # Compare every monthly model on (1) the single validation split and (2) the
-    # backtest, cut to the dates all models cover so every model is scored on the
-    # same months. MAPE throughout; lower is better.
+    # backtest. Every backtest starts at bt_start; the slice below is a guard that
+    # keeps scoring on the same months if a model ever covers a different window. MAPE throughout; lower is better.
     month_val_forecasts = {
         "Seasonal naive": month_baseline,
         "Prophet": month_forecast,
@@ -431,7 +443,9 @@ def _(
     monthly_comparison = pl.DataFrame(
         {
             "model": list(month_val_forecasts),
-            "val_mape": [mape(m_val, _s) for _s in month_val_forecasts.values()],
+            "val_mape": [
+                mape(m_val, _s) for _s in month_val_forecasts.values()
+            ],
             "backtest_mape": [mape(month_series, _s) for _s in _hf.values()],
         }
     ).sort("backtest_mape")
@@ -571,7 +585,6 @@ def _(
             ),
         ]
     )
-    return (agg_comparison,)
 
 
 @app.cell
@@ -579,6 +592,7 @@ def _(
     a_hf,
     annual_points,
     annual_totals,
+    bt_start,
     ensembles,
     m_baseline,
     m_ets,
@@ -586,7 +600,6 @@ def _(
     m_sarima,
     mo,
     month_series,
-    pd,
     pl,
     score_annual,
 ):
@@ -602,7 +615,7 @@ def _(
     _yearly = {
         _k: _m.historical_forecasts(
             month_series,
-            start=pd.Timestamp("2006-01-01"),
+            start=bt_start,
             forecast_horizon=12,
             stride=12,
             last_points_only=False,
@@ -634,7 +647,236 @@ def _(
             _summary,
         ]
     )
-    return (annual_backtest,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 12-month forecast
+
+    Prophet, refit on every month through the latest provisional one. Among the monthly
+    models it has the lowest 12-months-ahead backtest MAPE and the most accurate
+    one-year-ahead annual totals, about level with the annual damped Holt model.
+
+    The intervals come from Prophet's backtest errors, not from Prophet's own uncertainty
+    bands. For each horizon (1 to 12 months ahead), the 2.5/10/90/97.5% quantiles of
+    actual ÷ forecast across every monthly origin since `bt_start` scale the point
+    forecast. Totals use the same ratios computed on summed months. Past forecasts ran
+    about 1–2% high as births fell, so the intervals sit mostly below the point forecast.
+    The current calendar year is reported as actual births so far plus the forecast
+    for its remaining months, never as a forecast of a full year.
+    """)
+
+
+@app.cell
+def _(bt_start, m_model, month_series, pl):
+    # Intervals from Prophet's own track record rather than its model-based bands:
+    # refit every month from bt_start, forecast the next 12 months each time, and
+    # record actual / forecast at every horizon (1 = next month).
+    _hf = m_model.historical_forecasts(
+        month_series,
+        start=bt_start,
+        forecast_horizon=12,
+        stride=1,
+        last_points_only=False,
+    )
+    fc_errors = pl.concat(
+        pl.DataFrame(
+            {
+                "first_month": [_f.start_time().date()] * len(_f),
+                "h": range(1, len(_f) + 1),
+                "forecast": _f.values().ravel(),
+                "actual": month_series.slice_intersect(_f).values().ravel(),
+            }
+        )
+        for _f in _hf
+    ).with_columns(ratio=pl.col("actual") / pl.col("forecast"))
+
+    # Interval bounds as quantiles of actual / forecast: 80% and 95% intervals.
+    fc_levels = {"lo95": 0.025, "lo80": 0.10, "hi80": 0.90, "hi95": 0.975}
+    fc_ratio_q = (
+        fc_errors.group_by("h")
+        .agg(
+            **{
+                _k: pl.col("ratio").quantile(_q, interpolation="linear")
+                for _k, _q in fc_levels.items()
+            }
+        )
+        .sort("h")
+    )
+
+    def total_ratio_q(k):
+        """Ratio quantiles for the total of the first k forecast months."""
+        return (
+            fc_errors.filter(pl.col("h") <= k)
+            .group_by("first_month")
+            .agg(
+                ratio=pl.col("actual").sum() / pl.col("forecast").sum(),
+                n=pl.len(),
+            )
+            .filter(pl.col("n") == k)
+            .select(
+                **{
+                    _k: pl.col("ratio").quantile(_q, interpolation="linear")
+                    for _k, _q in fc_levels.items()
+                }
+            )
+            .row(0, named=True)
+        )
+
+    return fc_levels, fc_ratio_q, total_ratio_q
+
+
+@app.cell
+def _(
+    Prophet,
+    fc_levels,
+    fc_ratio_q,
+    mo,
+    month_series,
+    monthly_births,
+    pl,
+    total_ratio_q,
+):
+    # Refit on every month through the latest provisional one; forecast the next 12.
+    fc_cutoff = month_series.end_time()
+    fc_model = Prophet()
+    fc_model.fit(month_series)
+    _point = fc_model.predict(12)
+    forecast_12m = (
+        pl.DataFrame(
+            {
+                "month": _point.time_index.to_numpy().astype("datetime64[D]"),
+                "h": range(1, 13),
+                "forecast": _point.values().ravel(),
+            }
+        )
+        .join(fc_ratio_q, on="h")
+        .with_columns(pl.col(_k) * pl.col("forecast") for _k in fc_levels)
+    )
+
+    def _total_row(label, months, actual=0):
+        """Point and interval for (actual so far +) the sum of the first `months`
+        forecast months."""
+        _sum = forecast_12m["forecast"].head(months).sum()
+        _q = total_ratio_q(months)
+        return {"period": label, "forecast": actual + _sum} | {
+            _k: actual + _sum * _q[_k] for _k in fc_levels
+        }
+
+    # The current calendar year is partly observed: its total is actual births so far
+    # plus the forecast for the remaining months, labelled as such.
+    _left = 12 - fc_cutoff.month
+    _ytd = monthly_births.filter(pl.col("year") == str(fc_cutoff.year))[
+        "births"
+    ].sum()
+    _end = forecast_12m["month"][-1]
+    forecast_totals = pl.DataFrame(
+        (
+            [
+                _total_row(
+                    f"{fc_cutoff.year} (actual Jan-{fc_cutoff:%b} + forecast)",
+                    _left,
+                    _ytd,
+                )
+            ]
+            if _left
+            else []
+        )
+        + [
+            _total_row(
+                f"Next 12 months ({forecast_12m['month'][0]:%b %Y}-{_end:%b %Y})",
+                12,
+            )
+        ]
+    )
+
+    _cols = ["forecast", *fc_levels]
+    mo.vstack(
+        [
+            mo.md(
+                f"**Prophet, trained through {fc_cutoff:%b %Y}.** "
+                "Births, with 80% and 95% intervals."
+            ),
+            forecast_totals.with_columns(pl.col(_cols).round(0).cast(pl.Int64)),
+            forecast_12m.select(
+                pl.col("month").dt.strftime("%b %Y"),
+                pl.col(_cols).round(0).cast(pl.Int64),
+            ),
+        ]
+    )
+    return fc_cutoff, forecast_12m, forecast_totals
+
+
+@app.cell
+def _(forecast_12m, month_series, pd, plt):
+    _recent = month_series.drop_before(pd.Timestamp("2021-12-01"))
+    _x = forecast_12m["month"].to_numpy()
+    _fig, _ax = plt.subplots(figsize=(9, 4))
+    _ax.plot(
+        _recent.time_index,
+        _recent.values().ravel(),
+        color="black",
+        label="Actual",
+    )
+    _ax.fill_between(
+        _x,
+        forecast_12m["lo95"],
+        forecast_12m["hi95"],
+        alpha=0.2,
+        color="C0",
+        label="95% interval",
+    )
+    _ax.fill_between(
+        _x,
+        forecast_12m["lo80"],
+        forecast_12m["hi80"],
+        alpha=0.35,
+        color="C0",
+        label="80% interval",
+    )
+    _ax.plot(_x, forecast_12m["forecast"], color="C0", label="Prophet forecast")
+    _ax.set_ylabel("Births per month")
+    _ax.legend(loc="lower left")
+    _ax
+
+
+@app.cell
+def _(
+    bt_start,
+    fc_cutoff,
+    fc_levels,
+    forecast_12m,
+    forecast_totals,
+    mo,
+    pd,
+    pl,
+    root,
+):
+    # Side effect: save the forecast, named by its training cutoff, with metadata.
+    fc_path = root / "reports" / f"dc-births-forecast-{fc_cutoff:%Y-%m}.csv"
+    pl.concat(
+        [
+            forecast_12m.select(
+                pl.lit("month").alias("kind"),
+                pl.col("month").dt.strftime("%Y-%m").alias("period"),
+                "forecast",
+                *fc_levels,
+            ),
+            forecast_totals.select(
+                pl.lit("total").alias("kind"), "period", "forecast", *fc_levels
+            ),
+        ]
+    ).with_columns(
+        pl.col("forecast", *fc_levels).round(1),
+        model=pl.lit("darts Prophet() defaults"),
+        training_cutoff=pl.lit(f"{fc_cutoff:%Y-%m}"),
+        interval_method=pl.lit(
+            f"quantiles of backtest actual/forecast, forecasts from {bt_start:%Y-%m}"
+        ),
+        generated_on=pl.lit(str(pd.Timestamp.today().date())),
+    ).write_csv(fc_path)
+    mo.md(f"Saved `{fc_path.relative_to(root)}`")
 
 
 @app.cell(hide_code=True)
