@@ -1,14 +1,12 @@
 "Notes","State of Residence","State of Residence Code","Year","Year Code",Births
-,"District of Columbia","11","2023 (Final)","2023",7896
-,"District of Columbia","11","2024 (Final)","2024",7616
-,"District of Columbia","11","2025 (Final)","2025",7317
 ,"District of Columbia","11","2026 (Provisional)","2026",5840
-"Total","District of Columbia","11",,,28669
-"Total",,,,,28669
+"Total","District of Columbia","11",,,5840
+"Total",,,,,5840
 "---"
 "Dataset: Provisional Natality, 2023 through Last Month"
 "Query Parameters:"
 "State of Residence: District of Columbia (11)"
+"Year: 2026 (Provisional)"
 "Group By: State of Residence; Year"
 "Show Totals: True"
 "Show Zero Values: False"
@@ -17,12 +15,12 @@
 "---"
 "Help: See http://wonder.cdc.gov/wonder/help/natality-provisional.html for more information."
 "---"
-"Query Date: Dec 8, 2026 11:51:43 PM"
+"Query Date: Dec 15, 2026 4:40:20 AM"
 "---"
 "Suggested Citation: Centers for Disease Control and Prevention, National Center for Health Statistics. National Vital Statistics"
 "System, Provisional Natality on CDC WONDER Online Database. Data are from the Natality Records 2023 through Last Month, as"
 "compiled from data provided by the 57 vital statistics jurisdictions through the Vital Statistics Cooperative Program. Accessed"
-"at http://wonder.cdc.gov/natality-expanded-provisional.html on Dec 8, 2026 11:51:43 PM"
+"at http://wonder.cdc.gov/natality-expanded-provisional.html on Dec 15, 2026 4:40:20 AM"
 "---"
 Caveats:
 "1. Each birth record represents one liveborn infant."

@@ -233,10 +233,23 @@
 ,"District of Columbia","11","2024","2024","November","11",673
 ,"District of Columbia","11","2024","2024","December","12",589
 "Total","District of Columbia","11","2024","2024",,,7616
-"Total","District of Columbia","11",,,,,162098
-"Total",,,,,,,162098
+,"District of Columbia","11","2025","2025","January","1",645
+,"District of Columbia","11","2025","2025","February","2",600
+,"District of Columbia","11","2025","2025","March","3",601
+,"District of Columbia","11","2025","2025","April","4",543
+,"District of Columbia","11","2025","2025","May","5",553
+,"District of Columbia","11","2025","2025","June","6",587
+,"District of Columbia","11","2025","2025","July","7",679
+,"District of Columbia","11","2025","2025","August","8",641
+,"District of Columbia","11","2025","2025","September","9",656
+,"District of Columbia","11","2025","2025","October","10",603
+,"District of Columbia","11","2025","2025","November","11",555
+,"District of Columbia","11","2025","2025","December","12",654
+"Total","District of Columbia","11","2025","2025",,,7317
+"Total","District of Columbia","11",,,,,169415
+"Total",,,,,,,169415
 "---"
-"Dataset: Natality, 2007-2024"
+"Dataset: Natality, 2007-2025"
 "Query Parameters:"
 "States: District of Columbia (11)"
 "Group By: State; Year; Month"
@@ -248,12 +261,12 @@
 "---"
 "Help: See http://wonder.cdc.gov/wonder/help/natality.html for more information."
 "---"
-"Query Date: Aug 22, 2026 3:30:03 AM"
+"Query Date: Dec 15, 2026 4:25:43 AM"
 "---"
 "Suggested Citation: Centers for Disease Control and Prevention, National Center for Health Statistics. National Vital Statistics"
-"System, Natality on CDC WONDER Online Database. Data are from the Natality Records 2007-2024, as compiled from data provided by"
+"System, Natality on CDC WONDER Online Database. Data are from the Natality Records 2007-2025, as compiled from data provided by"
 "the 57 vital statistics jurisdictions through the Vital Statistics Cooperative Program. Accessed at"
-"http://wonder.cdc.gov/natality-current.html on Aug 22, 2026 3:30:03 AM"
+"http://wonder.cdc.gov/natality-current.html on Dec 15, 2026 4:25:43 AM"
 "---"
 Caveats:
 "1. Each birth record represents one liveborn infant."
