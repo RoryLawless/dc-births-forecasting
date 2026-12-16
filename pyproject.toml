@@ -28,5 +28,10 @@ extend-select = ["I"]  # Add import sorting
 known-first-party = ["dc_births_forecasting"]
 force-sort-within-sections = true
 
+# pixi installs to .pixi/envs/default, which ty only finds when the environment is
+# activated (pixi run / pixi shell). Point at it so a bare `ty check` resolves imports.
+[tool.ty.environment]
+python = "./.pixi/envs/default"
+
 [tool.marimo.language_servers.ty]
 enabled = true
