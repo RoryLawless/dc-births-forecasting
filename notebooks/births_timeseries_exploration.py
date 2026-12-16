@@ -43,6 +43,8 @@ def _():
 @app.cell
 def _(mo, pd):
     root = mo.notebook_dir().parent
+    # Only years before the monthly series (1995-2002); later annual totals are
+    # summed from the monthly data.
     annual_path = str(root / "data/raw/annual-births/*.csv")
     monthly_path = str(root / "data/raw/monthly-births/*.csv")
     processed_dir = root / "data/processed"
@@ -64,42 +66,6 @@ def _(mo):
     mo.md(r"""
     # Load and wrangle data
 
-    ## Annual
-    """)
-
-
-@app.cell
-def _(TimeSeries, annual_path, pl, processed_dir):
-    annual_births = (
-        pl.scan_csv(annual_path, missing_columns="insert")
-        .filter(pl.col("Notes").is_null())
-        # Drop provisional years: the latest one is usually a partial year
-        .filter(~pl.col("Year").cast(pl.String).str.contains("Provisional"))
-        .select(
-            pl.col("Year Code").cast(pl.String).alias("year"),
-            pl.col("Births").alias("births"),
-        )
-        .with_columns(pl.col("year").str.to_date("%Y").alias("year_date"))
-        # Final years overlap across export files (e.g. 2023-2024 appear in both the
-        # 2007-2024 and provisional exports); unique() drops the identical duplicates.
-        .unique()
-        .sort("year_date")
-        .collect()
-    )
-
-    annual_series = TimeSeries.from_dataframe(
-        annual_births, time_col="year_date", value_cols="births"
-    )
-
-    # Side effect: writes a processed copy named by the year range it covers.
-    a_first, a_last = annual_births["year"].min(), annual_births["year"].max()
-    annual_births.write_csv(processed_dir / f"dc-annual-births-{a_first}-{a_last}.csv")
-    return (annual_series,)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
     ## Monthly
     """)
 
@@ -117,6 +83,9 @@ def _(TimeSeries, monthly_path, pl, processed_dir):
             pl.col("Year Code").cast(pl.String).alias("year"),
             pl.col("Month Code").cast(pl.String).str.pad_start(2, "0").alias("month"),
             pl.col("Births").alias("births"),
+            # CDC labels provisional years "2026 (Provisional)"; the annual cell sums
+            # only final years.
+            pl.col("Year").cast(pl.String).str.contains("Provisional").alias("provisional"),
         )
         .with_columns(
             pl.concat_str([pl.col("year"), pl.col("month")], separator="-")
@@ -136,8 +105,67 @@ def _(TimeSeries, monthly_path, pl, processed_dir):
     )
 
     m_first, m_last = monthly_births["year"].min(), monthly_births["year"].max()
-    monthly_births.write_csv(processed_dir / f"dc-monthly-births-{m_first}-{m_last}.csv")
+    monthly_births.drop("provisional").write_csv(
+        processed_dir / f"dc-monthly-births-{m_first}-{m_last}.csv"
+    )
     return month_series, monthly_births
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Annual
+
+    Annual totals from 2003 on are the monthly series summed over complete final years,
+    which matches CDC WONDER's annual export exactly. Years before the monthly series
+    starts come from a frozen annual export (1995-2002) that never changes.
+    """)
+
+
+@app.cell
+def _(TimeSeries, annual_path, monthly_births, pl, processed_dir):
+    _frozen = (
+        pl.scan_csv(annual_path)
+        .filter(pl.col("Notes").is_null())
+        .select(
+            pl.col("Year Code").cast(pl.String).alias("year"),
+            pl.col("Births").alias("births"),
+        )
+        .collect()
+    )
+    _summed = (
+        monthly_births.group_by("year")
+        .agg(
+            pl.col("births").sum(),
+            pl.len().alias("n_months"),
+            pl.col("provisional").any(),
+        )
+        # A provisional year stays out even once all 12 months are in, so annual
+        # totals are always final.
+        .filter((pl.col("n_months") == 12) & ~pl.col("provisional"))
+        .select("year", "births")
+    )
+    _overlap = set(_frozen["year"]) & set(_summed["year"])
+    if _overlap:
+        raise ValueError(
+            f"Years {sorted(_overlap)} are in both data/raw/annual-births/ and the "
+            "monthly series; keep only the pre-2003 annual export there."
+        )
+
+    annual_births = (
+        pl.concat([_frozen, _summed.cast({"births": _frozen["births"].dtype})])
+        .with_columns(pl.col("year").str.to_date("%Y").alias("year_date"))
+        .sort("year_date")
+    )
+
+    annual_series = TimeSeries.from_dataframe(
+        annual_births, time_col="year_date", value_cols="births"
+    )
+
+    # Side effect: writes a processed copy named by the year range it covers.
+    a_first, a_last = annual_births["year"].min(), annual_births["year"].max()
+    annual_births.write_csv(processed_dir / f"dc-annual-births-{a_first}-{a_last}.csv")
+    return (annual_series,)
 
 
 @app.cell(hide_code=True)
@@ -572,7 +600,9 @@ def _(
             on=["source", "model"],
         )
         .join(_wins, on=["source", "model"])
-        .sort("backtest_mape")
+        # Ties are real (annual naive = summed seasonal naive); break them by name so
+        # the report's row order does not change between runs.
+        .sort("backtest_mape", "source", "model")
     )
 
     _years = annual_backtest_errors["year"]
@@ -895,7 +925,7 @@ def _(
             on=["source", "model"],
         )
         .with_columns(pl.col("lo80", "hi80") * pl.col("forecast"))
-        .sort("backtest_mape")
+        .sort("backtest_mape", "source", "model")
     )
 
     _years = _errors["year"]

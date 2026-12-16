@@ -11,39 +11,45 @@ files; Claude never downloads or edits raw data.
 
 ## 1. Place the exports
 
-Raw exports live in `data/raw/`, one folder per granularity:
+Only monthly exports are downloaded. Raw exports live in `data/raw/`:
 
-- `data/raw/annual-births/`: births by year
-- `data/raw/monthly-births/`: births by year and month
-
-Each folder holds the final-data exports (`Natality, <years>.csv`) and one provisional
-export (`Provisional Natality, 2023 through Last Month.csv`, the CDC dataset name; the
-file holds only the provisional year). A refresh normally replaces only the provisional
-file, with the same name. Final-data files change only when CDC publishes a new final
-year.
+- `data/raw/monthly-births/`: births by year and month. It holds the final-data exports
+  (`Natality, 2003-2006.csv` and `Natality, 2007-<last final year>.csv`) and one
+  provisional export (`Provisional Natality, 2023 through Last Month.csv`, the CDC
+  dataset name; the file holds only the provisional year). A refresh normally replaces
+  only the provisional file, with the same name.
+- `data/raw/annual-births/`: only `Natality, 1995-2002.csv`, for the years before the
+  monthly series starts. It never changes. The notebook sums annual totals for 2003 on
+  from complete final years of the monthly data (this matches CDC's annual export
+  exactly), and stops with an error if this folder holds any year from 2003 on.
 
 ### Query settings
 
 The CDC WONDER API returns national data only, so these exports come from the web forms.
 Both queries count births by mother's state of residence, filtered to District of
-Columbia (11), with Show Totals on.
+Columbia (11), grouped by state, year and month, with Show Totals on.
 
 | Export | Form | Group by | Year filter |
 |---|---|---|---|
-| Final (`Natality, 2007-<last final year>.csv`) | https://wonder.cdc.gov/natality-current.html | State; Year; Month (monthly) or State; Year (annual) | all years |
-| Provisional | https://wonder.cdc.gov/natality-expanded-provisional.html | State of Residence; Year; Month (monthly) or State of Residence; Year (annual) | the provisional year only |
+| Final (`Natality, 2007-<last final year>.csv`) | https://wonder.cdc.gov/natality-current.html | State; Year; Month | all years |
+| Provisional | https://wonder.cdc.gov/natality-expanded-provisional.html | State of Residence; Year; Month | the provisional year only |
 
 When CDC publishes a new final year, replace the final file with one ending in that year,
 delete the old one, and narrow the provisional query to the new provisional year, so no
-month appears in two files. The 2003-2006 and earlier files never change.
+month appears in two files. The new final year then enters the annual series
+automatically.
 
-The two forms name the state column differently (`State` vs `State of Residence`); the notebook reads only Year, Year Code, Month Code and Births, so this is harmless. The annual cell relies on the provisional form's Year label containing "(Provisional)" to drop the partial year.
+The two forms name the state column differently (`State` vs `State of Residence`); the
+notebook reads only `Year`, `Year Code`, `Month Code` and `Births`, so this is harmless.
+The notebook relies on the provisional form's `Year` label containing "(Provisional)" to
+keep the provisional year out of the annual totals, even once all 12 of its months are
+in.
 
 ## 2. Check the new files before running anything
 
-- The provisional files must keep the same columns (`Notes`, `Year`, `Year Code`, and for
-  monthly `Month Code`, plus `Births`). CDC footer rows carry text in `Notes`; the
-  notebook drops them.
+- The provisional file must keep the same columns (`Notes`, `Year`, `Year Code`,
+  `Month Code`, `Births`). CDC footer rows carry text in `Notes`; the notebook drops
+  them.
 - Months that overlap between files must agree. The notebook dedupes only identical rows,
   so a revised overlapping month causes a duplicate-timestamp error in
   `TimeSeries.from_dataframe`. If that happens, stop and report which months differ.

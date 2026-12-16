@@ -32,5 +32,8 @@
 
 - `data/raw/` holds CDC WONDER exports. Never edit them; replace them with fresh downloads
   (see the refresh-cdc-data skill).
+- Only monthly data is downloaded. Annual totals from 2003 on are summed from complete,
+  final years of the monthly series; `data/raw/annual-births/` holds only the frozen
+  1995-2002 export.
 - Provisional months are kept in the monthly series, so its latest calendar year is
-  partial. Annual totals must use complete years only.
+  partial. Annual totals must use complete final years only.
