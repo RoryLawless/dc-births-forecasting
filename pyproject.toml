@@ -1,7 +1,7 @@
 [project]
 name = "dc_births_forecasting"
 version = "0.0.1"
-description = "A short description of the project."
+description = "Forecasting monthly and calendar-year births in Washington, DC from CDC WONDER natality data."
 authors = [
   { name = "Rory Lawless" },
 ]

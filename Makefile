@@ -38,6 +38,11 @@ format:
 	ruff check --fix
 	ruff format
 
+## Type check with ty (uses the pixi environment set in pyproject.toml)
+.PHONY: typecheck
+typecheck:
+	ty check
+
 
 
 

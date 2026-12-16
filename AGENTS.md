@@ -6,6 +6,9 @@
   `pixi.lock` is the lock file in use; do not edit lock files by hand.
 - Ruff's `include` covers only `dc_births_forecasting/`, so check the notebook explicitly:
   `pixi run --frozen ruff check notebooks/births_timeseries_exploration.py`.
+- Type check with ty: `pixi run --frozen ty check` (or `make typecheck`). It covers the
+  package and the notebook. `pyproject.toml` points ty at `.pixi/envs/default`, so a bare
+  `ty check` outside pixi also resolves imports.
 
 ## The notebook
 

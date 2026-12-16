@@ -1,6 +1,6 @@
 [workspace]
 name = "dc-births-forecasting"
-description = "A short description of the project."
+description = "Forecasting monthly and calendar-year births in Washington, DC from CDC WONDER natality data."
 version = "0.1.0"
 channels = ["conda-forge"]
 platforms = ["osx-arm64"]
