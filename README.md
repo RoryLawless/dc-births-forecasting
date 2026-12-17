@@ -6,56 +6,30 @@
 
 Forecasting monthly and calendar-year births in Washington, DC from CDC WONDER natality data.
 
-## Project Organization
+## Running
+
+The environment is managed with [pixi](https://pixi.sh); the workspace is defined in
+`pyproject.toml`.
+
+```sh
+pixi run --frozen marimo edit notebooks/births_timeseries_exploration.py  # interactive
+pixi run --frozen python notebooks/births_timeseries_exploration.py      # headless, regenerates outputs
+pixi run --frozen ruff check && pixi run --frozen ty check                # lint and type check
+```
+
+## Project organization
 
 ```
-├── LICENSE            <- Open-source license if one is chosen
-├── Makefile           <- Makefile with convenience commands like `make data` or `make train`
-├── README.md          <- The top-level README for developers using this project.
 ├── data
-│   ├── external       <- Data from third party sources.
-│   ├── interim        <- Intermediate data that has been transformed.
-│   ├── processed      <- The final, canonical data sets for modeling.
-│   └── raw            <- The original, immutable data dump.
-│
-├── docs               <- A default mkdocs project; see www.mkdocs.org for details
-│
-├── models             <- Trained and serialized models, model predictions, or model summaries
-│
-├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
-│                         the creator's initials, and a short `-` delimited description, e.g.
-│                         `1.0-jqp-initial-data-exploration`.
-│
-├── pyproject.toml     <- Project configuration file with package metadata for 
-│                         dc_births_forecasting and configuration for tools like black
-│
-├── references         <- Data dictionaries, manuals, and all other explanatory materials.
-│
-├── reports            <- Generated analysis as HTML, PDF, LaTeX, etc.
-│   └── figures        <- Generated graphics and figures to be used in reporting
-│
-├── requirements.txt   <- The requirements file for reproducing the analysis environment, e.g.
-│                         generated with `pip freeze > requirements.txt`
-│
-├── setup.cfg          <- Configuration file for flake8
-│
-└── dc_births_forecasting   <- Source code for use in this project.
-    │
-    ├── __init__.py             <- Makes dc_births_forecasting a Python module
-    │
-    ├── config.py               <- Store useful variables and configuration
-    │
-    ├── dataset.py              <- Scripts to download or generate data
-    │
-    ├── features.py             <- Code to create features for modeling
-    │
-    ├── modeling                
-    │   ├── __init__.py 
-    │   ├── predict.py          <- Code to run model inference with trained models          
-    │   └── train.py            <- Code to train models
-    │
-    └── plots.py                <- Code to create visualizations
+│   ├── raw            <- CDC WONDER exports, never edited by hand
+│   │   ├── annual-births    <- frozen 1995-2002 annual export
+│   │   └── monthly-births   <- final and provisional monthly exports, 2003 on
+│   └── processed      <- annual and monthly series written by the notebook
+├── docs               <- project review and next steps
+├── notebooks
+│   └── births_timeseries_exploration.py  <- marimo notebook: the full analysis
+├── reports            <- model comparisons, backtest errors and forecasts, named by training cutoff
+├── src/dc_births_forecasting  <- package stub
+├── pyproject.toml     <- package metadata, pixi workspace and tool settings
+└── pixi.lock          <- locked environment
 ```
-
---------
-

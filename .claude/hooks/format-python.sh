@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # PostToolUse: format and lint each Python file Claude edits, and marimo-check notebooks.
-# Calls the tools explicitly by path, because ruff's include list skips notebooks/.
 # Exit 2 sends remaining problems back to Claude; formatting fixes are applied silently.
 path=$(jq -r '.tool_input.file_path // empty')
 case "$path" in *.py) ;; *) exit 0 ;; esac
@@ -10,9 +9,9 @@ bin="$CLAUDE_PROJECT_DIR/.pixi/envs/default/bin"
 if [ -x "$bin/ruff" ]; then
   ruff=("$bin/ruff") marimo=("$bin/marimo") ty=("$bin/ty")
 else
-  ruff=(pixi run --frozen --manifest-path "$CLAUDE_PROJECT_DIR/pixi.toml" ruff)
-  marimo=(pixi run --frozen --manifest-path "$CLAUDE_PROJECT_DIR/pixi.toml" marimo)
-  ty=(pixi run --frozen --manifest-path "$CLAUDE_PROJECT_DIR/pixi.toml" ty)
+  ruff=(pixi run --frozen --manifest-path "$CLAUDE_PROJECT_DIR/pyproject.toml" ruff)
+  marimo=(pixi run --frozen --manifest-path "$CLAUDE_PROJECT_DIR/pyproject.toml" marimo)
+  ty=(pixi run --frozen --manifest-path "$CLAUDE_PROJECT_DIR/pyproject.toml" ty)
 fi
 
 cd "$CLAUDE_PROJECT_DIR" || exit 0

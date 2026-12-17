@@ -6,10 +6,6 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
-    import marimo as mo
-    import matplotlib.pyplot as plt
-    import pandas as pd
-    import polars as pl
     from darts import TimeSeries, concatenate
     from darts.metrics import mape
     from darts.models import (
@@ -21,6 +17,10 @@ def _():
         NaiveSeasonal,
         Prophet,
     )
+    import marimo as mo
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import polars as pl
 
     return (
         AutoARIMA,

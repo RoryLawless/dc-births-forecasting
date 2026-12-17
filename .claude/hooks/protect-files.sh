@@ -9,7 +9,7 @@ case "$rel" in
   .env | .env.*)
     echo "Blocked: $rel holds secrets and is not edited by Claude." >&2 ;;
   pixi.lock | uv.lock)
-    echo "Blocked: $rel is generated. Change pixi.toml and run 'pixi install' instead." >&2 ;;
+    echo "Blocked: $rel is generated. Change the dependencies in pyproject.toml and run 'pixi install' instead." >&2 ;;
   data/raw/*)
     echo "Blocked: $rel is a raw CDC WONDER export. Replace it with a fresh download (see the refresh-cdc-data skill), never edit it." >&2 ;;
   *) exit 0 ;;

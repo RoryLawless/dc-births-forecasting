@@ -3,12 +3,11 @@
 ## Environment
 
 - Use pixi for everything Python: `pixi run --frozen python ...`, `pixi run --frozen ruff ...`.
-  `pixi.lock` is the lock file in use; do not edit lock files by hand.
-- Ruff's `include` covers only `dc_births_forecasting/`, so check the notebook explicitly:
-  `pixi run --frozen ruff check notebooks/births_timeseries_exploration.py`.
-- Type check with ty: `pixi run --frozen ty check` (or `make typecheck`). It covers the
-  package and the notebook. `pyproject.toml` points ty at `.pixi/envs/default`, so a bare
-  `ty check` outside pixi also resolves imports.
+  The pixi workspace lives in `pyproject.toml` (there is no `pixi.toml`); `pixi.lock` is
+  the lock file. Do not edit lock files by hand.
+- Lint with `pixi run --frozen ruff check` and type check with `pixi run --frozen ty check`.
+  Both cover the package and the notebook. Run ty through pixi: a bare `ty check` does
+  not see the pixi environment and reports unresolved imports.
 
 ## The notebook
 
