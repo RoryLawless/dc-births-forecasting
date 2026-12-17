@@ -6,6 +6,10 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
+    import marimo as mo
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import polars as pl
     from darts import TimeSeries, concatenate
     from darts.metrics import mape
     from darts.models import (
@@ -17,10 +21,6 @@ def _():
         NaiveSeasonal,
         Prophet,
     )
-    import marimo as mo
-    import matplotlib.pyplot as plt
-    import pandas as pd
-    import polars as pl
 
     return (
         AutoARIMA,
@@ -377,8 +377,8 @@ def _(
     m_val_forecasts,
     mape,
     mo,
-    monthly_ensembles,
     month_series,
+    monthly_ensembles,
     pl,
 ):
     # The shared start already aligns the candidates; keep common_window as a guard.
@@ -510,7 +510,7 @@ def _(annual_series, pl):
         )
         return _scored, _summary
 
-    return a_actual, annual_rows, score_annual
+    return annual_rows, score_annual
 
 
 @app.cell
@@ -785,7 +785,7 @@ def _(
             ),
         ]
     )
-    return fc_cutoff, forecast_12m, forecast_totals
+    return fc_cutoff, fc_model, forecast_12m, forecast_totals
 
 
 @app.cell

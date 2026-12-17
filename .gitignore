@@ -197,3 +197,6 @@ reports/*.html
 # Claude Code local state
 .claude/worktrees/
 .claude/settings.local.json
+# pixi environments
+.pixi/*
+!.pixi/config.toml
