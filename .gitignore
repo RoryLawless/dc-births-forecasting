@@ -189,3 +189,14 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# marimo local session state and HTML exports
+notebooks/__marimo__/
+reports/*.html
+
+# Claude Code local state
+.claude/worktrees/
+.claude/settings.local.json
+# pixi environments
+.pixi/*
+!.pixi/config.toml

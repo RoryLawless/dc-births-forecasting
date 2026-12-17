@@ -1,0 +1,7 @@
+{
+  "packages": [
+    "git:github.com/polars-inc/skills",
+    "git:github.com/marimo-team/marimo-pair",
+    "git:github.com/marimo-team/skills"
+  ]
+}
