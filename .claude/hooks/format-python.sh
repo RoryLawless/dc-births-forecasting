@@ -7,7 +7,10 @@ case "$path" in *.py) ;; *) exit 0 ;; esac
 
 bin="$CLAUDE_PROJECT_DIR/.pixi/envs/default/bin"
 if [ -x "$bin/ruff" ]; then
-  ruff=("$bin/ruff") marimo=("$bin/marimo") ty=("$bin/ty")
+  ruff=("$bin/ruff") marimo=("$bin/marimo")
+  # ty resolves imports from the Python environment on PATH. Called by path
+  # alone it falls back to the system Python and reports false unresolved imports.
+  ty=(env PATH="$bin:$PATH" "$bin/ty")
 else
   ruff=(pixi run --frozen --manifest-path "$CLAUDE_PROJECT_DIR/pyproject.toml" ruff)
   marimo=(pixi run --frozen --manifest-path "$CLAUDE_PROJECT_DIR/pyproject.toml" marimo)

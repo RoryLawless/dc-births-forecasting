@@ -6,6 +6,10 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
+    import marimo as mo
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import polars as pl
     from darts import TimeSeries, concatenate
     from darts.metrics import mape
     from darts.models import (
@@ -17,10 +21,6 @@ def _():
         NaiveSeasonal,
         Prophet,
     )
-    import marimo as mo
-    import matplotlib.pyplot as plt
-    import pandas as pd
-    import polars as pl
 
     return (
         AutoARIMA,
@@ -85,7 +85,10 @@ def _(TimeSeries, monthly_path, pl, processed_dir):
             pl.col("Births").alias("births"),
             # CDC labels provisional years "2026 (Provisional)"; the annual cell sums
             # only final years.
-            pl.col("Year").cast(pl.String).str.contains("Provisional").alias("provisional"),
+            pl.col("Year")
+            .cast(pl.String)
+            .str.contains("Provisional")
+            .alias("provisional"),
         )
         .with_columns(
             pl.concat_str([pl.col("year"), pl.col("month")], separator="-")
@@ -221,7 +224,9 @@ def _(
         # Force seasonal differencing as a distinct candidate rather than replacing
         # the automatically selected specification. The shared backtest start and
         # min_train_length both ensure enough history for the lag-12 difference.
-        "AutoARIMA (D=1)": lambda: AutoARIMA(season_length=12, D=1, min_train_length=36),
+        "AutoARIMA (D=1)": lambda: AutoARIMA(
+            season_length=12, D=1, min_train_length=36
+        ),
         "AutoETS": lambda: AutoETS(season_length=12),
         "AutoTheta": lambda: AutoTheta(season_length=12),
     }
@@ -500,7 +505,9 @@ def _(annual_series, pl):
             rows.join(a_actual, on="year")
             .filter(pl.len().over("year") == _n_models)
             .with_columns(
-                pct_error=(pl.col("forecast") - pl.col("actual")) / pl.col("actual") * 100
+                pct_error=(pl.col("forecast") - pl.col("actual"))
+                / pl.col("actual")
+                * 100
             )
             .sort("source", "model", "year")
         )
@@ -619,7 +626,9 @@ def _(
             ),
             annual_comparison,
             mo.md("**Validation years: % error of each annual total**"),
-            annual_val_errors.pivot(on="year", index=["source", "model"], values="pct_error"),
+            annual_val_errors.pivot(
+                on="year", index=["source", "model"], values="pct_error"
+            ),
         ]
     )
     return annual_backtest_errors, annual_comparison, annual_val_errors
@@ -656,9 +665,9 @@ def _(mo):
 @app.cell
 def _(m_hf, month_series, monthly_candidates, monthly_comparison, pl):
     # The best single candidate (ensembles have no model to refit).
-    fc_model_name = monthly_comparison.filter(pl.col("model").is_in(list(monthly_candidates)))[
-        0, "model"
-    ]
+    fc_model_name = monthly_comparison.filter(
+        pl.col("model").is_in(list(monthly_candidates))
+    )[0, "model"]
     # Intervals from the model's own track record: from the monthly backtest,
     # actual / forecast at every horizon (1 = next month).
     fc_errors = pl.concat(
@@ -875,7 +884,10 @@ def _(
         (one per origin) and their mean."""
         _parts = pl.concat(
             [annual_rows(annual, annual_benchmark, "Annual model")]
-            + [annual_rows(_f, fc_model_name, "Monthly model, summed") for _f in monthly]
+            + [
+                annual_rows(_f, fc_model_name, "Monthly model, summed")
+                for _f in monthly
+            ]
         )
         _mean = (
             _parts.group_by("year")
@@ -894,7 +906,9 @@ def _(
     # each year, annual forecasts _years_ahead steps out.
     _errors, _summary = score_annual(
         _rows(
-            _annual_model().historical_forecasts(annual_series, forecast_horizon=_years_ahead),
+            _annual_model().historical_forecasts(
+                annual_series, forecast_horizon=_years_ahead
+            ),
             monthly_candidates[fc_model_name]().historical_forecasts(
                 month_series,
                 start=bt_start - pd.DateOffset(months=_months_ahead - 12),
@@ -921,7 +935,9 @@ def _(
         .filter(pl.col("year") == cy_year)
         .join(_ratio_q, on=["source", "model"])
         .join(
-            _summary.rename({"mape": "backtest_mape", "mean_pct_error": "backtest_bias"}),
+            _summary.rename(
+                {"mape": "backtest_mape", "mean_pct_error": "backtest_bias"}
+            ),
             on=["source", "model"],
         )
         .with_columns(pl.col("lo80", "hi80") * pl.col("forecast"))
@@ -937,7 +953,9 @@ def _(
                 f"at the same lead times: {_years.min()}–{_years.max()} "
                 f"({_years.n_unique()} years)."
             ),
-            cy_forecast.with_columns(pl.col("forecast", "lo80", "hi80").round(0).cast(pl.Int64)),
+            cy_forecast.with_columns(
+                pl.col("forecast", "lo80", "hi80").round(0).cast(pl.Int64)
+            ),
         ]
     )
     return (cy_forecast,)
