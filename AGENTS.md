@@ -6,8 +6,9 @@
   The pixi workspace lives in `pyproject.toml` (there is no `pixi.toml`); `pixi.lock` is
   the lock file. Do not edit lock files by hand.
 - Lint with `pixi run --frozen ruff check` and type check with `pixi run --frozen ty check`.
-  Both cover the package and the notebook. Run ty through pixi: a bare `ty check` does
-  not see the pixi environment and reports unresolved imports.
+  Both cover the package and the notebook. Run ty through pixi (or from `.pixi/envs/default/bin`,
+  with that directory on PATH): a bare `ty check` uses the system Python and reports
+  unresolved imports.
 
 ## The notebook
 

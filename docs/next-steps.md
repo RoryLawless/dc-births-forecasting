@@ -1,11 +1,11 @@
 # Next steps
 
 Follow-up work for `notebooks/births_timeseries_exploration.py`, checked against
-`monthly-models-py314` at e478f87 (training cutoff 2026-10). It picks up from
+`main` after PR #2 (training cutoff 2026-10). It picks up from
 [issue #1](https://github.com/RoryLawless/dc-births-forecasting/issues/1) and
 [project-review.md](project-review.md).
 
-## Already done on the branch
+## Already done
 
 - **Candidates compared together.** One monthly section and one annual section
   each score every candidate on the same validation split and backtest. The

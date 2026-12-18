@@ -1,9 +1,5 @@
 # DC Births Forecasting
 
-<a target="_blank" href="https://cookiecutter-data-science.drivendata.org/">
-    <img src="https://img.shields.io/badge/CCDS-Project%20template-328F97?logo=cookiecutter" />
-</a>
-
 Forecasting monthly and calendar-year births in Washington, DC from CDC WONDER natality data.
 
 ## Running
